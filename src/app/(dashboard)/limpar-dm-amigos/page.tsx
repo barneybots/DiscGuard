@@ -174,7 +174,7 @@ export default function PaginaLimparDmAmigos() {
         icone={Users}
         descricao="Apaga suas mensagens nas DMs de todos os seus amigos"
         partida={
-          <Partida perigo rotulo="Limpar DMs dos amigos" onIniciar={handleStart} carregando={starting} delay={configDelay} erro={error}
+          <Partida confirmar={{ titulo: "Limpar as DMs de todos os amigos?", texto: "Suas mensagens nas DMs de todos os amigos serão apagadas para todos. Não dá para desfazer.", acao: "Limpar DMs" }} perigo rotulo="Limpar DMs dos amigos" onIniciar={handleStart} carregando={starting} delay={configDelay} erro={error}
             aviso={<><strong>Não tem volta.</strong> Suas mensagens nas DMs de todos os amigos serão apagadas.</>} />
         }
       >

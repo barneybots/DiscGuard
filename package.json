@@ -16,7 +16,7 @@
     "lint": "eslint .",
     "dev:electron": "tsc -p tsconfig.electron.json && concurrently \"vite\" \"tsc -p tsconfig.electron.json -w --preserveWatchOutput\" \"wait-on http://localhost:3000 && electron .\"",
     "changelog": "node scripts/dev-changelog.mjs",
-    "build:electron": "vite build && tsc -p tsconfig.electron.json && node scripts/update-release-notes.mjs && electron-builder",
+    "build:electron": "vite build && tsc -p tsconfig.electron.json && electron-builder",
     "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {
@@ -57,7 +57,6 @@
     "cors": "^2.8.5",
     "date-fns": "4.1.0",
     "debug": "^4.4.3",
-    "discord-rpc": "^4.0.1",
     "discord.js-selfbot-v13": "https://github.com/brunnoxw/discord.js-selfbot-v13/archive/refs/heads/main.tar.gz",
     "embla-carousel-react": "8.6.0",
     "express": "^4.21.0",

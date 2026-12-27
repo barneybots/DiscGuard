@@ -31,6 +31,32 @@ export interface MonitoredUser {
   } | null
 }
 
+export interface MonitoringDossierResult {
+  folder: string
+  file: string
+  dataFile: string
+  user: { userId: string; name: string; username: string }
+  counts: {
+    messages: number
+    deleted: number
+    mentions: number
+    edits: number
+    sessions: number
+    callTimeMs: number
+    participants: number
+    servers: number
+    media: number
+    mediaImages: number
+    mediaVideos: number
+    mediaAudios: number
+    mediaDocuments: number
+    mediaCopied: number
+    mediaExternal: number
+  }
+  period: { from: string | null; to: string | null }
+  generatedAt: string
+}
+
 export type VoiceEventType =
   | 'join'
   | 'leave'

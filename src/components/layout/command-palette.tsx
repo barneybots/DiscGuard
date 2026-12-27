@@ -2,10 +2,10 @@ import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Command } from "cmdk"
 import {
-  LayoutDashboard, User, BarChart3, Trash2, Package, MessageSquare, PhoneOff,
+  LayoutDashboard, BarChart3, Trash2, Package, MessageSquare, PhoneOff,
   UserMinus, LogOut, Copy, Image, MoveRight, Timer, MicOff, VolumeX, Users,
   Anchor, Shield, Crosshair, PieChart, Archive, Radio, BellRing, Settings,
-  ListTodo, Terminal, Gamepad2, Search, X,
+  ListTodo, Terminal, Gamepad2, Search, X, Bug, Magnet, Ghost,
 } from "lucide-react"
 import { ThemedIcon } from "@/components/themed-icon"
 import { xpIconForRoute } from "@/lib/xp-icons"
@@ -24,15 +24,14 @@ interface PaletteGroup {
 
 const GROUPS: PaletteGroup[] = [
   {
-    heading: "Geral",
+    heading: "Início",
     items: [
-      { label: "Visão Geral", href: "/", icon: LayoutDashboard, keywords: ["home", "inicio", "dashboard"] },
-      { label: "Perfil", href: "/perfil", icon: User },
+      { label: "Início", href: "/", icon: LayoutDashboard, keywords: ["inicio", "perfil", "conta", "nitro", "boost"] },
       { label: "Analytics", href: "/analytics", icon: BarChart3, keywords: ["estatisticas"] },
     ],
   },
   {
-    heading: "Mensagens",
+    heading: "Conversas",
     items: [
       { label: "Limpar DM", href: "/limpar-dm", icon: Trash2 },
       { label: "Limpar DM dos Amigos", href: "/limpar-dm-amigos", icon: Trash2 },
@@ -40,24 +39,25 @@ const GROUPS: PaletteGroup[] = [
       { label: "Limpar Package", href: "/limpar-package", icon: Package },
       { label: "Abrir DMs", href: "/abrir-dms", icon: MessageSquare },
       { label: "Fechar DMs", href: "/fechar-dms", icon: PhoneOff },
+      { label: "Assombração", href: "/assombracao", icon: Ghost, keywords: ["digitando", "ghost", "typing"] },
     ],
   },
   {
-    heading: "Conta",
+    heading: "Vínculos",
     items: [
       { label: "Remover Amigos", href: "/remover-amigos", icon: UserMinus },
       { label: "Sair de Servidores", href: "/sair-servidores", icon: LogOut },
     ],
   },
   {
-    heading: "Servidores",
+    heading: "Comunidades",
     items: [
       { label: "Clonar Servidor", href: "/clonar-servidor", icon: Copy },
       { label: "Scraper Ícones", href: "/scraper-icones", icon: Image },
     ],
   },
   {
-    heading: "Call",
+    heading: "Voz",
     items: [
       { label: "Desconectar Call", href: "/desconectar-call", icon: PhoneOff },
       { label: "Mover Call", href: "/mover-call", icon: MoveRight },
@@ -69,25 +69,27 @@ const GROUPS: PaletteGroup[] = [
       { label: "Coleira", href: "/coleira", icon: Anchor },
       { label: "Proteger User", href: "/proteger-user", icon: Shield },
       { label: "Tormentar", href: "/tormentar", icon: Crosshair },
+      { label: "Carrapato", href: "/carrapato", icon: Bug, keywords: ["seguir", "call"] },
+      { label: "Ímã", href: "/ima", icon: Magnet, keywords: ["puxar", "mover", "call"] },
     ],
   },
   {
-    heading: "Dados",
+    heading: "Arquivo",
     items: [
       { label: "Análise de Package", href: "/analise-package", icon: PieChart },
       { label: "Backups", href: "/backups", icon: Archive },
     ],
   },
   {
-    heading: "Monitoramento",
+    heading: "Radar",
     items: [
-      { label: "Monitoramento", href: "/monitoramento", icon: Radio },
+      { label: "Visão do radar", href: "/monitoramento", icon: Radio, keywords: ["monitoramento"] },
       { label: "Alertas", href: "/alertas", icon: BellRing },
-      { label: "Configuração de Monitoramento", href: "/monitoramento/config", icon: Settings },
+      { label: "Configuração do radar", keywords: ["monitoramento"], href: "/monitoramento/config", icon: Settings },
     ],
   },
   {
-    heading: "Sistema",
+    heading: "Ajustes",
     items: [
       { label: "Tasks", href: "/tasks", icon: ListTodo },
       { label: "Prefix Commands", href: "/prefix-commands", icon: Terminal },

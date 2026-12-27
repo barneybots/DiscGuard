@@ -208,7 +208,7 @@ export default function PaginaLimparDm() {
         icone={Trash2}
         descricao="Apaga só as suas mensagens em uma conversa"
         partida={
-          <Partida rotulo="Iniciar limpeza" onIniciar={handleStart} carregando={starting}
+          <Partida confirmar={{ titulo: "Apagar suas mensagens?", texto: "Suas mensagens nessa conversa serão apagadas para todos. Não dá para desfazer.", acao: "Apagar mensagens" }} rotulo="Iniciar limpeza" onIniciar={handleStart} carregando={starting}
             desativado={!targetId.trim()} delay={configDelay} erro={error} />
         }
         depois={cleanupHistory.length > 0 && (

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 const TRACOS = Array.from({ length: 72 }, (_, i) => i)
 
@@ -11,7 +11,7 @@ export function Disco({ preenchido, pulso = 0, children }: { preenchido: number;
         <g className="hud-tracos">
           {TRACOS.map((i) => (
             <line key={i} x1="160" y1="8" x2="160" y2={i % 6 === 0 ? 22 : 16}
-              transform={`rotate(${i * 5} 160 160)`} data-aceso={(i / 72) * 100 < preenchido || undefined} />
+              transform={`rotate(${i * 5} 160 160)`} style={{ '--i': i } as CSSProperties} data-aceso={(i / 72) * 100 < preenchido || undefined} />
           ))}
         </g>
         <circle className="hud-orbita hud-orbita-1" cx="160" cy="160" r="128" pathLength={100} />

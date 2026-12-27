@@ -36,6 +36,9 @@ export type ToolType =
   | 'limpar-dm-amigos'
   | 'call-utils'
   | 'prefix-commands'
+  | 'carrapato'
+  | 'ima'
+  | 'assombracao'
 
 export type ToolCategory = 'mensagens' | 'servidores' | 'social' | 'utilidades'
 
@@ -146,6 +149,25 @@ export interface CallUtilsConfig {
   selfDeaf?: boolean
   flags?: TormentFlags
   nickname?: string
+}
+
+export interface CarrapatoConfig {
+  tokenId: string
+  guildId: string
+  userId: string
+}
+
+export interface ImaConfig {
+  tokenId: string
+  guildId: string
+  targetChannelId: string
+}
+
+export interface AssombracaoConfig {
+  tokenId: string
+  mode: 'dm' | 'channel'
+  userId?: string
+  channelId?: string
 }
 
 export interface PrefixCommandsConfig {

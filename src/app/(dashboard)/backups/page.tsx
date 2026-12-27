@@ -1,3 +1,4 @@
+import { Emblema } from "@/components/hud/emblema"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import Lottie from "lottie-react"
 import { useState, useEffect, useRef, useCallback, useMemo } from "react"
@@ -242,7 +243,7 @@ function BadgeRow({ badges }: { badges: Badge[] }) {
       {badges.map((badge) => (
         <Tooltip key={badge.name}>
           <TooltipTrigger asChild>
-            <img src={badge.url} alt={badge.tooltip} className="h-4 w-4" />
+            <span><Emblema url={badge.url} nome={badge.tooltip} className="h-4 w-4" /></span>
           </TooltipTrigger>
           <TooltipContent side="top" className="text-xs">{badge.tooltip}</TooltipContent>
         </Tooltip>

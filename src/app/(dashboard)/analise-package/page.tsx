@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input"
 import { useWSEvent } from "@/hooks/use-websocket"
 import { api } from "@/lib/api-client"
 import { Activity, BadgeCheck,  Check, Download, Eye, EyeOff, Globe, Hash, Link2, Loader2, MessageSquare, PieChart, RotateCcw, Save, Server, Smile, Trash2, Users } from "lucide-react"
-import { Painel, Ferramenta, Partida, Campo, Opcoes, Opcao, SoltarZip, ComoObterPackage, Numeros, Vazio, Execucao, Abas } from "@/components/hud/kit"
+import { Emblema } from "@/components/hud/emblema"
+import { Painel, Confirmar, Ferramenta, Partida, Campo, Opcoes, Opcao, SoltarZip, ComoObterPackage, Numeros, Vazio, Execucao, Abas } from "@/components/hud/kit"
 import { Foto, Grafico, Ranking, RankingBusca,   type ItemRanking } from "@/components/hud/monitor"
 
 import type { PackageStats, KV, TopEntry, CustomEmojiStat, WordPlace, SavedAnalysisMeta } from "@/types/package-analytics"
@@ -240,8 +241,7 @@ function prettyFlag(f: string): string {
   return FLAG_LABELS[f.toUpperCase()] || f.replace(/_/g, " ").toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase())
 }
 function Selo({ nome, img }: { nome: string; img?: string }) {
-  const [erro, setErro] = useState(false)
-  return <li className="hud-selo">{img && !erro && <img src={img} alt="" onError={() => setErro(true)} />}{nome}</li>
+  return <li className="hud-selo">{img && <Emblema url={img} />}{nome}</li>
 }
 
 /** codepoints de um emoji no formato do emoji-datasource (hex, minúsculo, unido por "-"). */
@@ -412,7 +412,7 @@ export default function PaginaAnalisePackage() {
                   <span className="hud-lista-texto"><strong>{s.name}</strong><small>@{s.username}, salva em {fmtDate(s.savedAt)}</small></span>
                   <span className="hud-lista-valor">{fmt(s.totalMessages)} mensagens</span>
                 </button>
-                <button type="button" className="hud-icone-botao" title="Excluir" aria-label={`Excluir análise ${s.name}`} onClick={() => handleDeleteSaved(s.id)}><Trash2 size={15} /></button>
+                <Confirmar titulo={`Excluir a análise ${s.name}?`} texto="Ela será apagada deste computador. O pacote original não é alterado." acao="Excluir" onConfirmar={() => handleDeleteSaved(s.id)}><button type="button" className="hud-icone-botao" title="Excluir" aria-label={`Excluir análise ${s.name}`}><Trash2 size={15} /></button></Confirmar>
               </li>
             ))}
           </ul>

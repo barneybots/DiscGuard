@@ -126,7 +126,7 @@ export default function PaginaLimparDmsAbertas() {
       <Ferramenta
         icone={Trash2}
         descricao="Apaga suas mensagens em todas as DMs abertas"
-        partida={<Partida rotulo="Limpar todas as DMs abertas" onIniciar={handleStart} carregando={starting} delay={configDelay} erro={error} />}
+        partida={<Partida confirmar={{ titulo: "Limpar todas as DMs abertas?", texto: "Suas mensagens em todas as DMs abertas serão apagadas para todos. Não dá para desfazer.", acao: "Limpar todas" }} rotulo="Limpar todas as DMs abertas" onIniciar={handleStart} carregando={starting} delay={configDelay} erro={error} />}
       >
         <Opcoes>
           <Opcao icone={Archive} titulo="Fazer backup antes de apagar" descricao="Salva as mensagens de cada DM antes de apagar" ativo={fazerBackup} onChange={setFazerBackup} />

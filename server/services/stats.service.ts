@@ -35,6 +35,9 @@ export type ToolActionType =
   | 'scraper-icons'
   | 'call-utils'
   | 'prefix-commands'
+  | 'carrapato'
+  | 'ima'
+  | 'assombracao'
 
 export interface ToolActionRecord extends AccountRef {
   id: string

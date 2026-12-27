@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Check, Minus, Pause, Search, Square, X } from 'lucide-react'
-import { mapaRotas } from '@/components/layout/navegacao-superior'
+import { mapaRotas } from '@/lib/rotas'
 import { useTokens } from '@/hooks/use-tokens'
 import { nomeFerramenta, porcentagem, ROTAS_FERRAMENTAS, useHud } from '@/lib/hud-store'
 
@@ -16,7 +16,7 @@ function trilha(caminho: string) {
     if (usuario && i === 1) return
     itens.push({ titulo: usuario && i === 2 ? 'Usuário' : mapaRotas[p] || p, href })
   })
-  return itens.length ? itens : [{ titulo: 'Visão Geral', href: '/' }]
+  return itens.length ? itens : [{ titulo: 'Início', href: '/' }]
 }
 
 export function Topo() {
@@ -92,8 +92,7 @@ function Capsula() {
 
 function Conexao() {
   const { conectado } = useHud()
-  const { activeToken, tokens, connecting } = useTokens()
-  const conta = activeToken ?? tokens[0]
+  const { activeToken: conta, connecting } = useTokens()
   const [tom, texto] = !conectado
     ? ['error', 'Painel offline'] as const
     : connecting || conta?.status === 'checking'

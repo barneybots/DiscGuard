@@ -1,20 +1,23 @@
-import RPC from 'discord-rpc'
 import https from 'https'
+import { ConexaoDiscord, ErroRpc, type MotivoRpc } from './discord-ipc'
 import { storage } from './storage.service'
 import { taskManager } from './task-manager.service'
 import { discord } from './discord.service'
 import { logger } from '../core/logger'
 import { config } from '../config'
 
-let client: InstanceType<typeof RPC.Client> | null = null
+let client: ConexaoDiscord | null = null
+let idConectado = ''
+let tentativa: { id: string; cancelar: AbortController; fim: Promise<boolean> } | null = null
+let ultimaFalha = 0
+let ultimoErro: MotivoRpc | null = null
 let isActive = false
 let appIconCache: string | null = null
 let lastAppId: string | null = null
 let startTimestamp: number | null = null
 
-// Sem Application ID padrão: cada usuário cria o próprio app no
-// Discord Developer Portal e informa o ID nas configurações de RPC.
-const DEFAULT_APP_ID = ''
+// App oficial do DiscGuard. Só vale enquanto o usuário não salvar outro ID em /rpc.
+const DEFAULT_APP_ID = '1586588594569740360'
 const DEFAULT_IMAGE = ''
 
 /**
@@ -70,10 +73,15 @@ export function fetchAppInfo(appId: string): Promise<{ name: string; icon: strin
   })
 }
 
+/** ID em uso: o que o usuário salvou ou, se estiver vazio, o do DiscGuard. */
+export function idEmUso(): string {
+  return storage.getSettings().rpc.applicationId?.trim() || DEFAULT_APP_ID
+}
+
 async function getTheme() {
   const settings = storage.getSettings()
   const rpc = settings.rpc
-  const appId = rpc.applicationId || DEFAULT_APP_ID
+  const appId = idEmUso()
 
   let largeImage = rpc.imagemUrl
   if (!largeImage || largeImage.trim() === '') {
@@ -100,66 +108,83 @@ async function getTheme() {
   }
 }
 
-let lastInitError = 0
+const MOTIVOS: Record<MotivoRpc, string> = {
+  fechado: 'O Discord do computador está fechado',
+  'id-invalido': 'O Discord não reconhece o ID da aplicação',
+  'sem-conta': 'O Discord do computador está sem conta conectada',
+  'sem-resposta': 'O Discord do computador não respondeu',
+}
 
-export async function initRPC(): Promise<boolean> {
-  const settings = storage.getSettings()
-  const appId = settings.rpc.applicationId || DEFAULT_APP_ID
-  const t0 = Date.now()
-
-  if (!appId) {
-    logger.info('RPC', 'Nenhum Application ID configurado — Rich Presence desativado. Configure em /rpc.')
-    isActive = false
-    return false
+/**
+ * Liga o Rich Presence. Reaproveita a conexão aberta e nunca faz duas ao mesmo tempo,
+ * porque o Discord limita conexões novas.
+ */
+export function initRPC(): Promise<boolean> {
+  if (storage.getSettings().rpc.desativado) return Promise.resolve(false)
+  const id = idEmUso()
+  if (client && idConectado === id) {
+    if (!isActive) ativar()
+    return Promise.resolve(true)
   }
+  if (tentativa?.id === id) return tentativa.fim
 
-  logger.info('RPC', `Conectando ao Discord via IPC — applicationId=${appId}`)
+  tentativa?.cancelar.abort()
+  client?.fechar()
+  client = null
+  isActive = false
+  const cancelar = new AbortController()
+  const atual = { id, cancelar, fim: Promise.resolve(false) }
+  tentativa = atual
+  atual.fim = conectar(id, cancelar.signal).finally(() => { if (tentativa === atual) tentativa = null })
+  return atual.fim
+}
 
-  if (client) {
-    try { await client.destroy() } catch { /* ignore */ }
-    client = null
-  }
+function ativar() {
+  isActive = true
+  startTimestamp = Date.now()
+  updatePresence(lastPagePresence ?? {}).catch(() => {})
+}
 
+async function conectar(id: string, sinal: AbortSignal): Promise<boolean> {
   try {
-    client = new RPC.Client({ transport: 'ipc' })
-    client.on('disconnected', () => {
-      logger.warn('RPC', 'Discord desconectou o Rich Presence (IPC caiu)')
-      isActive = false
-    })
-    RPC.register(appId)
-    await client.login({ clientId: appId })
-    appIconCache = null
-    isActive = true
-    startTimestamp = Date.now()
-    const me = (() => { try { return discord.getMe()?.username } catch { return null } })()
-    logger.success('RPC', `Rich Presence conectado em ${Date.now() - t0}ms${me ? ` (avatar de @${me})` : ''}`)
-    return true
-  } catch (err: any) {
-    isActive = false
-    try { if (client) await client.destroy() } catch { /* ignore */ }
-    client = null
-
-    const code = err?.code || err?.message || 'desconhecido'
-    const elapsed = Date.now() - t0
-    logger.error('RPC', `Falha ao conectar (${elapsed}ms) — código: ${code}`)
-
-    if (Date.now() - lastInitError > 30000) {
-      lastInitError = Date.now()
-      const msg = String(err?.message || '')
-      if (/timeout/i.test(msg) || /RPC_CONNECTION_TIMEOUT/i.test(code)) {
-        logger.warn('RPC', 'Timeout de conexão IPC. Causas comuns:')
-        logger.warn('RPC', '  1) O app DESKTOP do Discord não está aberto/logado (RPC só funciona com ele rodando — web/browser não expõe o IPC).')
-        logger.warn('RPC', '  2) Há outro cliente Discord (PTB/Canary) segurando o pipe, ou o Discord acabou de abrir e ainda não subiu o IPC.')
-        logger.warn('RPC', `  3) O Application ID (${appId}) não existe ou foi digitado errado nas configurações de RPC.`)
-        logger.warn('RPC', '  → Abra o Discord desktop, faça login e tente novamente (/rpc → reconectar).')
-      } else if (/could not connect|ENOENT|ECONNREFUSED/i.test(msg)) {
-        logger.warn('RPC', 'Pipe IPC do Discord não encontrado — o Discord desktop provavelmente está fechado.')
-      } else {
-        logger.warn('RPC', `Detalhe do erro: ${msg || '(sem mensagem)'}`)
-      }
+    const nova = await ConexaoDiscord.abrir(id, sinal)
+    if (sinal.aborted) {
+      nova.fechar()
+      return false
     }
+    nova.aoFechar = () => {
+      if (client !== nova) return
+      logger.warn('RPC', 'O Discord encerrou o Rich Presence')
+      client = null
+      isActive = false
+    }
+    nova.aoErrar = (mensagem) => logger.warn('RPC', `O Discord recusou o status: ${mensagem}`)
+    client = nova
+    idConectado = id
+    appIconCache = null
+    ultimoErro = null
+    logger.success('RPC', 'Rich Presence conectado')
+    // Pode ter sido desligado enquanto esperava: guarda a conexão sem mostrar nada.
+    if (storage.getSettings().rpc.desativado) return false
+    ativar()
+    return true
+  } catch (e) {
+    if (sinal.aborted) return false
+    const motivo = e instanceof ErroRpc ? e.motivo : 'sem-resposta'
+    if (motivo !== ultimoErro) logger.warn('RPC', MOTIVOS[motivo])
+    ultimoErro = motivo
+    ultimaFalha = Date.now()
     return false
   }
+}
+
+const PAUSA_APOS_FALHA = 60_000
+
+/** Tentativa automática, ao trocar de tela. Não insiste no que só o usuário resolve. */
+function tentarSozinho() {
+  if (ultimoErro === 'id-invalido') return
+  if (ultimoErro && ultimoErro !== 'fechado' && Date.now() - ultimaFalha < PAUSA_APOS_FALHA) return
+  initRPC().catch(() => {})
 }
 
 export async function updatePresence(presence: {
@@ -174,8 +199,8 @@ export async function updatePresence(presence: {
   if (settings.rpc.desativado) return
 
   if (!client || !isActive) {
-    const ok = await initRPC()
-    if (!ok) return
+    tentarSozinho()
+    return
   }
 
   try {
@@ -205,40 +230,38 @@ export async function updatePresence(presence: {
       }
     }
 
-    const activity: Record<string, unknown> = {
+    const botoes = theme.botoes.filter(b => b.label && b.url).slice(0, 2)
+    if (!isActive) return
+    client?.mostrar({
       state: presence.state || theme.estado || undefined,
       details: presence.details || theme.detalhes || undefined,
-      largeImageKey: presence.largeImageKey || theme.imagemGrande,
-      largeImageText: presence.largeImageText || theme.nome,
-      smallImageKey: smallImage || undefined,
-      smallImageText: smallText || undefined,
-      startTimestamp: startTimestamp || undefined,
-      buttons: theme.botoes.length > 0
-        ? theme.botoes.slice(0, 2).filter(b => b.label && b.url)
-        : undefined,
-    }
-
-    await client!.setActivity(activity)
-  } catch {}
-}
-
-export async function destroyRPC(): Promise<void> {
-  if (client && isActive) {
-    try {
-      await client.destroy()
-      isActive = false
-      startTimestamp = null
-      logger.info('RPC', 'Rich Presence desconectado')
-    } catch (err: any) {
-      logger.error('RPC', `Erro ao desconectar: ${err.message}`)
-    }
+      timestamps: startTimestamp ? { start: startTimestamp } : undefined,
+      assets: {
+        large_image: presence.largeImageKey || theme.imagemGrande || undefined,
+        large_text: presence.largeImageText || theme.nome,
+        small_image: smallImage || undefined,
+        small_text: smallText || undefined,
+      },
+      buttons: botoes.length > 0 ? botoes.map(({ label, url }) => ({ label, url })) : undefined,
+      instance: false,
+    })
+  } catch (e) {
+    logger.warn('RPC', `Não deu para atualizar o status: ${e instanceof Error ? e.message : e}`)
   }
-  client = null
-  isActive = false
 }
 
-export async function restartRPC(): Promise<boolean> {
-  await destroyRPC()
+/** Apaga o status do perfil e mantém a conexão, para religar na hora. */
+export function desligarRPC() {
+  client?.mostrar(null)
+  isActive = false
+  startTimestamp = null
+  ultimoErro = null
+}
+
+/** Reenvia o status; se a conexão caiu, conecta de novo. */
+export function restartRPC(): Promise<boolean> {
+  isActive = false
+  ultimoErro = null
   return initRPC()
 }
 
@@ -249,12 +272,14 @@ export function isRPCActive(): boolean {
 export function getStatus() {
   return {
     active: isActive,
+    conectando: !isActive && tentativa !== null && !storage.getSettings().rpc.desativado,
+    erro: isActive || tentativa ? null : ultimoErro,
     startedAt: startTimestamp ? new Date(startTimestamp).toISOString() : null,
   }
 }
 
 const PAGE_PRESENCE: Record<string, { details: string; state?: string }> = {
-  '/': { details: 'Visão Geral', state: 'No dashboard' },
+  '/': { details: 'Início', state: 'No painel' },
   '/analytics': { details: 'Analytics', state: 'Analisando estatísticas' },
   '/limpar-dm': { details: 'Limpar DM', state: 'Gerenciando mensagens' },
   '/limpar-dm-amigos': { details: 'Limpar DM Amigos', state: 'Limpeza de DMs de amigos' },
@@ -262,7 +287,6 @@ const PAGE_PRESENCE: Record<string, { details: string; state?: string }> = {
   '/backups': { details: 'Backups', state: 'Visualizando backups' },
   '/configuracoes': { details: 'Configurações', state: 'Ajustando configurações' },
   '/rpc': { details: 'Rich Presence', state: 'Configurando RPC' },
-  '/perfil': { details: 'Perfil', state: 'Visualizando perfil' },
   '/fechar-dms': { details: 'Fechar DMs', state: 'Gerenciando DMs' },
   '/remover-amigos': { details: 'Remover Amigos', state: 'Lista de amigos' },
   '/sair-servidores': { details: 'Sair Servidores', state: 'Gerenciando servidores' },

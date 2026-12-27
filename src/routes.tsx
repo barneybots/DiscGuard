@@ -1,9 +1,12 @@
-import { Routes, Route } from 'react-router-dom'
+import { Navigate, Routes, Route } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 import LayoutDashboard from './app/(dashboard)/layout'
+import Home from './app/(dashboard)/page'
 
-const Home = lazy(() => import('./app/(dashboard)/page'))
 const Alertas = lazy(() => import('./app/(dashboard)/alertas/page'))
+const Assombracao = lazy(() => import('./app/(dashboard)/assombracao/page'))
+const Carrapato = lazy(() => import('./app/(dashboard)/carrapato/page'))
+const Ima = lazy(() => import('./app/(dashboard)/ima/page'))
 const Analytics = lazy(() => import('./app/(dashboard)/analytics/page'))
 const Backups = lazy(() => import('./app/(dashboard)/backups/page'))
 const ClonarServidor = lazy(() => import('./app/(dashboard)/clonar-servidor/page'))
@@ -33,7 +36,6 @@ const MonitoramentoUserMensagens = lazy(() => import('./app/(dashboard)/monitora
 const MonitoramentoUserMidia = lazy(() => import('./app/(dashboard)/monitoramento/u/[userId]/midia/page'))
 const MoverCall = lazy(() => import('./app/(dashboard)/mover-call/page'))
 const MutarCall = lazy(() => import('./app/(dashboard)/mutar-call/page'))
-const Perfil = lazy(() => import('./app/(dashboard)/perfil/page'))
 const PrefixCommands = lazy(() => import('./app/(dashboard)/prefix-commands/page'))
 const ProtegerUser = lazy(() => import('./app/(dashboard)/proteger-user/page'))
 const Rpc = lazy(() => import('./app/(dashboard)/rpc/page'))
@@ -91,7 +93,7 @@ export function AppRoutes() {
           </Route>
           <Route path="mover-call" element={<MoverCall />} />
           <Route path="mutar-call" element={<MutarCall />} />
-          <Route path="perfil" element={<Perfil />} />
+          <Route path="perfil" element={<Navigate to="/" replace />} />
           <Route path="prefix-commands" element={<PrefixCommands />} />
           <Route path="proteger-user" element={<ProtegerUser />} />
           <Route path="rpc" element={<Rpc />} />
@@ -100,6 +102,9 @@ export function AppRoutes() {
           <Route path="scraper-icones" element={<ScraperIcones />} />
           <Route path="tasks" element={<Tasks />} />
           <Route path="tormentar" element={<Tormentar />} />
+          <Route path="carrapato" element={<Carrapato />} />
+          <Route path="ima" element={<Ima />} />
+          <Route path="assombracao" element={<Assombracao />} />
         </Route>
       </Routes>
     </Suspense>

@@ -71,16 +71,8 @@ linux:
         - x64
   icon: public/icon.png
 
-# Auto-update/publish removido do repo original.
-# Quando o repo novo estiver de pé, descomente e ajuste owner/repo:
-# publish:
-#   provider: github
-#   owner: barneybots
-#   repo: DiscGuard
-#   releaseType: release
-
-releaseInfo:
-  releaseNotesFile: RELEASE_NOTES.md
+# O app não tem peças nativas para recompilar.
+npmRebuild: false
 
 asar: true
 asarUnpack:

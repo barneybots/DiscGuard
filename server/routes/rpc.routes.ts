@@ -7,17 +7,21 @@ import { z } from 'zod'
 import { validate } from '../middleware/validation.middleware'
 import { storage } from '../services/storage.service'
 import {
-  initRPC,
-  destroyRPC,
+  desligarRPC,
   restartRPC,
   updatePresence,
   updatePagePresence,
   isRPCActive,
   getStatus,
   fetchAppInfo,
+  idEmUso,
 } from '../services/rpc.service'
 
 const router = Router()
+
+/** Responde logo à tela; se o Discord puser na fila, a conexão segue por trás. */
+const esperarPouco = (conexao: Promise<boolean>) =>
+  Promise.race([conexao, new Promise<boolean>((r) => setTimeout(() => r(false), 2500))])
 
 /**
  * Retorna o status atual do RPC
@@ -28,7 +32,7 @@ router.get('/status', (_req, res) => {
   const settings = storage.getSettings()
   res.json({
     success: true,
-    data: { ...status, config: settings.rpc },
+    data: { ...status, config: { ...settings.rpc, applicationId: idEmUso() } },
     timestamp: new Date().toISOString(),
   })
 })
@@ -37,17 +41,17 @@ router.get('/status', (_req, res) => {
  * Liga ou desliga o Rich Presence
  * @returns {Object} Estado ativo/inativo do RPC
  */
-router.post('/toggle', async (_req, res) => {
-  if (isRPCActive()) {
-    await destroyRPC()
+router.post('/toggle', async (req, res) => {
+  const ligar = typeof req.body?.ligar === 'boolean' ? req.body.ligar : !isRPCActive()
+  if (!ligar) {
     const settings = storage.getSettings()
     storage.saveSettings({ rpc: { ...settings.rpc, desativado: true } })
+    desligarRPC()
     res.json({ success: true, data: { active: false }, timestamp: new Date().toISOString() })
   } else {
     const settings = storage.getSettings()
     storage.saveSettings({ rpc: { ...settings.rpc, desativado: false } })
-    const ok = await initRPC()
-    if (ok) await updatePresence()
+    const ok = isRPCActive() || await esperarPouco(restartRPC())
     res.json({ success: true, data: { active: ok }, timestamp: new Date().toISOString() })
   }
 })
@@ -57,8 +61,7 @@ router.post('/toggle', async (_req, res) => {
  * @returns {Object} Estado após reinicialização
  */
 router.post('/restart', async (_req, res) => {
-  const ok = await restartRPC()
-  if (ok) await updatePresence()
+  const ok = await esperarPouco(restartRPC())
   res.json({ success: true, data: { active: ok }, timestamp: new Date().toISOString() })
 })
 
@@ -77,14 +80,15 @@ const updateConfigSchema = z.object({
  */
 router.patch('/config', validate(updateConfigSchema), async (req, res) => {
   const settings = storage.getSettings()
+  const idAnterior = idEmUso()
   const newRpc = { ...settings.rpc, ...req.body }
+  newRpc.applicationId = newRpc.applicationId.trim()
+  // Voltar para o app padrão também volta o nome, senão ficaria o do app anterior.
+  if (req.body.applicationId !== undefined && !newRpc.applicationId) newRpc.nome = 'DiscGuard'
   storage.saveSettings({ rpc: newRpc })
 
-  if (req.body.applicationId && req.body.applicationId !== settings.rpc.applicationId) {
-    if (isRPCActive()) {
-      await restartRPC()
-    }
-  }
+  // Reconecta mesmo se estava caído: o ID anterior podia estar errado.
+  if (!newRpc.desativado && (idEmUso() !== idAnterior || !isRPCActive())) await esperarPouco(restartRPC())
 
   if (isRPCActive()) {
     await updatePresence()

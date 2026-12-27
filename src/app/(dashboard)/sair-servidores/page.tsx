@@ -120,7 +120,7 @@ export default function PaginaSairServidores() {
       <Ferramenta
         icone={LogOut}
         descricao="Sai de todos os servidores da sua conta"
-        partida={<Partida perigo rotulo="Sair de todos os servidores" icone={LogOut} onIniciar={handleStart} carregando={starting} delay={configDelay} erro={error} />}
+        partida={<Partida confirmar={{ titulo: "Sair de todos os servidores?", texto: "Você sai de todos os servidores da conta. Para voltar, precisa de um convite de cada um.", acao: "Sair de todos" }} perigo rotulo="Sair de todos os servidores" icone={LogOut} onIniciar={handleStart} carregando={starting} delay={configDelay} erro={error} />}
       >
         <Aviso tom="erro"><strong>Não tem volta.</strong> Você sairá de todos os servidores. Para voltar a um deles, será preciso um convite.</Aviso>
       </Ferramenta>

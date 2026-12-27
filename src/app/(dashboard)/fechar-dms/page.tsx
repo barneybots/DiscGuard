@@ -125,6 +125,7 @@ export default function PaginaFecharDms() {
             rotulo={modo === "grupos" ? "Sair de todos os grupos" : modo === "ambos" ? "Fechar DMs e sair dos grupos" : "Fechar todas as DMs"}
             icone={MessageSquareX} onIniciar={handleStart} carregando={starting} erro={error}
             perigo={modo !== "dms"}
+            confirmar={modo !== "dms" && { titulo: "Sair de todos os grupos?", texto: "Você sai de todos os grupos da conta. Para voltar, alguém precisa convidar você de novo.", acao: "Sair dos grupos" }}
             aviso={modo !== "dms" && "Sair de um grupo não tem volta: só com novo convite."}
           />
         }

@@ -250,7 +250,8 @@ export default function PaginaLimparPackage() {
         icone={Package}
         descricao="Apaga suas mensagens em todas as DMs do seu pacote de dados"
         partida={pronta ? (
-          <Partida perigo onIniciar={handleStart} carregando={starting} desativado={pronta.totalUsers === 0} delay={configDelay} erro={error}
+          <Partida confirmar={{ titulo: `Limpar ${pronta.totalUsers} DMs?`, texto: "Suas mensagens nessas conversas serão apagadas para todos. Não dá para desfazer.", acao: "Limpar DMs" }}
+            perigo onIniciar={handleStart} carregando={starting} desativado={pronta.totalUsers === 0} delay={configDelay} erro={error}
             rotulo={continuar && pronta.progress ? `Continuar (${pronta.progress.idsRestantes} restantes)` : `Limpar ${pronta.totalUsers} DMs`}
             aviso="As mensagens apagadas não voltam." />
         ) : (

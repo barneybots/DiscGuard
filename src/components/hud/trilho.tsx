@@ -10,7 +10,6 @@ import { nomeConta } from '@/lib/hud-store'
 import type { TokenInfo } from '@/types/discord'
 import { cn } from '@/lib/utils'
 
-const ROTULO_CURTO: Record<string, string> = { Monitoramento: 'Monitor' }
 const CONTA = '__conta'
 
 function secaoDaRota(caminho: string): SecaoMenu | undefined {
@@ -24,14 +23,14 @@ export function Trilho() {
   const [aberto, setAberto] = useState<string | null>(null)
   const [adicionando, setAdicionando] = useState(false)
   const raiz = useRef<HTMLDivElement>(null)
-  const { tokens, activeToken, refetch } = useTokens()
+  const { activeToken, refetch } = useTokens()
 
   const ponei = usePonyTheme()
 
   const ativa = secaoDaRota(caminho)
   const indice = ativa ? secoesMenu.indexOf(ativa) : -1
   const secaoAberta = secoesMenu.find((s) => s.titulo === aberto)
-  const conta = activeToken ?? tokens[0]
+  const conta = activeToken
 
   useEffect(() => setAberto(null), [caminho])
 
@@ -56,7 +55,7 @@ export function Trilho() {
   return (
     <div ref={raiz}>
       <aside className="hud-trilho hud-vidro">
-        <Link to="/" className="hud-logo" aria-label="DiscGuard, ir para a Visão Geral" title="Visão Geral">
+        <Link to="/" className="hud-logo" aria-label="DiscGuard, ir para o Início" title="Início">
           <img src="/icon.png" alt="" draggable={false} />
         </Link>
 
@@ -74,7 +73,7 @@ export function Trilho() {
               onPointerEnter={() => deslizar(s.titulo)}
             >
               {s.icone}
-              <span>{ROTULO_CURTO[s.titulo] ?? s.titulo}</span>
+              <span>{s.titulo}</span>
             </button>
           ))}
         </nav>

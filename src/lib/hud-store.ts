@@ -64,6 +64,9 @@ export const NOMES_FERRAMENTAS: Record<string, string> = {
   'scraper-icons': 'Scraper de ícones',
   'call-utils': 'Ferramenta de call',
   'prefix-commands': 'Prefix commands',
+  'carrapato': 'Carrapato',
+  'ima': 'Ímã',
+  'assombracao': 'Assombração',
 }
 
 export const ROTAS_FERRAMENTAS: Record<string, string> = {
@@ -80,6 +83,9 @@ export const ROTAS_FERRAMENTAS: Record<string, string> = {
   'remover-servidores': '/sair-servidores',
   'scraper-icons': '/scraper-icones',
   'prefix-commands': '/prefix-commands',
+  'carrapato': '/carrapato',
+  'ima': '/ima',
+  'assombracao': '/assombracao',
 }
 
 export const nomeFerramenta = (tool: string) => NOMES_FERRAMENTAS[tool] ?? tool

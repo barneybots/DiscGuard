@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch"
 import { api } from "@/lib/api-client"
 import { useWSEvent } from "@/hooks/use-websocket"
 import { Bell, BellRing, ExternalLink, Inbox, Loader2, Plus, Search, Trash2, X } from "lucide-react"
-import { Painel, Aviso, Campo, Opcoes, Opcao, Vazio } from "@/components/hud/kit"
+import { Painel, Aviso, Campo, Confirmar, Opcoes, Opcao, Vazio } from "@/components/hud/kit"
 import { Foto, Local } from "@/components/hud/monitor"
 import type { KeywordAlertConfig, KeywordAlertMatch, KeywordAlertStatus } from "@/types/keyword-alerts"
 import type { AppSettings } from "@/types/api"
@@ -160,7 +160,7 @@ export default function PaginaAlertas() {
           </Painel>
 
           <Painel titulo="Detecções" descricao={matches.length ? `${matches.length} no histórico` : undefined}
-            acoes={matches.length > 0 && <Button variant="outline" onClick={handleClearHistory}><Trash2 size={15} />Limpar</Button>}>
+            acoes={matches.length > 0 && <Confirmar titulo="Limpar o histórico de alertas?" texto="Todos os alertas encontrados até agora serão apagados deste computador." acao="Limpar" onConfirmar={handleClearHistory}><Button variant="outline"><Trash2 size={15} />Limpar</Button></Confirmar>}>
             {matches.length === 0 ? (
               <Vazio icone={active ? Search : Inbox} titulo={active ? "Nada encontrado ainda" : "Sem detecções"}>{active ? "As mensagens aparecem aqui assim que chegarem." : "Ligue os alertas e adicione uma palavra."}</Vazio>
             ) : (

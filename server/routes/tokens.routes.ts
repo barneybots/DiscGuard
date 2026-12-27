@@ -104,12 +104,6 @@ router.post('/', validate(addTokenSchema), async (req, res) => {
 
   storage.updateToken(newToken.id, { status: 'valid', user: result.user, badges, profileData } as any)
   cacheAvatar(result.user.id, result.user.avatar ?? null).catch(() => {})
-  if (!discord.isConnected()) {
-    discord.connect(tokenValue).catch(() => {})
-  }
-
-  discord.setSelectedTokenId(newToken.id)
-
   const responseToken = {
     ...storage.getTokenById(newToken.id),
     token: `${tokenValue.slice(0, 6)}...${tokenValue.slice(-4)}`,
@@ -553,14 +547,6 @@ router.post('/scan/add', async (req, res) => {
     message: `${added.length} token(s) adicionada(s)`,
     timestamp: new Date().toISOString(),
   })
-
-  if (!discord.isConnected() && added.length > 0) {
-    const firstValid = added.find((t: any) => t?.status === 'valid')
-    if (firstValid) {
-      const stored = storage.getTokenById(firstValid.id as string)
-      if (stored?.token) discord.connect(stored.token).catch(() => {})
-    }
-  }
 })
 
 /**
@@ -581,6 +567,7 @@ router.delete('/:id', async (req, res) => {
   if (discord.getActiveToken() === token.token) {
     await discord.disconnect()
   }
+  if (discord.getSelectedTokenId() === token.id) discord.setSelectedTokenId(null)
 
   storage.removeToken(req.params.id)
   res.json({ success: true, message: 'Token removida', timestamp: new Date().toISOString() })

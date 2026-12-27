@@ -15,6 +15,9 @@ import { callUtilsRoutes } from './call-utils'
 import { prefixCommandsRoutes } from './prefix-commands'
 import { monitoringRoutes } from './monitoring'
 import { keywordAlertsRoutes } from './keyword-alerts'
+import { carrapatoRoutes } from './carrapato'
+import { imaRoutes } from './ima'
+import { assombracaoRoutes } from './assombracao'
 
 const featureRouter = Router()
 
@@ -34,5 +37,8 @@ featureRouter.use('/', callUtilsRoutes)
 featureRouter.use('/', prefixCommandsRoutes)
 featureRouter.use('/', monitoringRoutes)
 featureRouter.use('/', keywordAlertsRoutes)
+featureRouter.use('/', carrapatoRoutes)
+featureRouter.use('/', imaRoutes)
+featureRouter.use('/', assombracaoRoutes)
 
 export default featureRouter

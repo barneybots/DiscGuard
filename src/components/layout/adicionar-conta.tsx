@@ -1,3 +1,4 @@
+import { Emblema } from "@/components/hud/emblema"
 import { useState } from "react"
 import { ArrowLeft, Check, KeyRound, Loader2, Plus, ScanLine, SearchX } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -115,7 +116,7 @@ export function AdicionarConta({ onPronto }: { onPronto: () => unknown }) {
                 <i>{c.selected && <Check size={13} strokeWidth={3} />}</i>
                 <Foto nome={c.username || "?"} url={c.avatarUrl ?? null} />
                 <span className="hud-lista-texto"><strong>{c.username || "Conta sem nome"}</strong><small>{c.source}</small></span>
-                {c.badges?.map((b) => <img key={b.name} src={b.url} alt={b.tooltip} title={b.tooltip} width={18} height={18} />)}
+                {c.badges?.map((b) => <Emblema key={b.name} url={b.url} nome={b.tooltip} className="h-[18px] w-[18px]" />)}
               </button>
             </li>
           ))}

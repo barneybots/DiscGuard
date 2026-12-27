@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useWSEvent } from "@/hooks/use-websocket"
 import { api } from "@/lib/api-client"
-import { Eye, Key, Loader2, Plus, Trash2, UserPlus, Users, Wifi, WifiOff, X } from "lucide-react"
-import { Painel, Aviso, Numeros, Vazio } from "@/components/hud/kit"
+import { Eye, FileDown, FileText, FolderOpen, Key, Loader2, Plus, Trash2, UserPlus, Users, Wifi, WifiOff, X } from "lucide-react"
+import { Painel, Aviso, Confirmar, Numeros, Vazio } from "@/components/hud/kit"
 import { Foto, Local } from "@/components/hud/monitor"
-import type { MonitoringToken, MonitoredUser } from "@/types/monitoring"
+import type { MonitoringDossierResult, MonitoringToken, MonitoredUser } from "@/types/monitoring"
 
 export default function PaginaMonitoramentoConfig() {
   const [tokens, setTokens] = useState<MonitoringToken[]>([])
@@ -20,6 +20,8 @@ export default function PaginaMonitoramentoConfig() {
   const [error, setError] = useState("")
   const [tokenErrors, setTokenErrors] = useState<Record<string, string>>({})
   const [connectingTokens, setConnectingTokens] = useState<Set<string>>(new Set())
+  const [exportingUser, setExportingUser] = useState<string | null>(null)
+  const [dossier, setDossier] = useState<(MonitoringDossierResult & { userName: string }) | null>(null)
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -117,6 +119,27 @@ export default function PaginaMonitoramentoConfig() {
     } catch {}
   }
 
+  const handleExportDossier = async (u: MonitoredUser) => {
+    if (exportingUser) return
+    let targetDir: string | undefined
+    if (window.electronAPI) {
+      const dir = await window.electronAPI.dialog.openDirectory()
+      if (!dir) return
+      targetDir = dir
+    }
+    setExportingUser(u.userId)
+    setError("")
+    try {
+      const res = await api.exportMonitoringDossier(u.userId, targetDir)
+      const data = res.data as MonitoringDossierResult
+      setDossier({ ...data, userName: u.globalName || u.username })
+    } catch (err: any) {
+      setError(err.message || "Falha ao gerar o dossiê")
+    } finally {
+      setExportingUser(null)
+    }
+  }
+
   const conectadas = tokens.filter((t) => t.status === "connected").length
 
   if (loading) return <Vazio icone={Eye} titulo="Carregando" />
@@ -124,6 +147,22 @@ export default function PaginaMonitoramentoConfig() {
   return (
     <div className="hud-tela">
       {error && <Aviso tom="erro" acao={<button className="hud-icone-botao" aria-label="Fechar aviso" onClick={() => setError("")}><X size={14} /></button>}>{error}</Aviso>}
+
+      {dossier && (
+        <Aviso tom="ok" acao={
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {window.electronAPI && (
+              <>
+                <Button variant="outline" size="sm" onClick={() => window.electronAPI?.shell.openPath(dossier.file)}><FolderOpen size={14} />Abrir</Button>
+                <Button variant="outline" size="sm" onClick={() => window.electronAPI?.shell.showItemInFolder(dossier.file)}><FileText size={14} />Na pasta</Button>
+              </>
+            )}
+            <button className="hud-icone-botao" aria-label="Fechar aviso do dossiê" onClick={() => setDossier(null)}><X size={14} /></button>
+          </div>
+        }>
+          <strong>Dossiê de {dossier.userName} pronto</strong> — {dossier.counts.messages} mensagem(ns), {dossier.counts.deleted} apagada(s), {dossier.counts.sessions} sessão(ões) de call, {dossier.counts.mediaCopied} mídia(s) copiada(s). Salvo em <span className="break-all font-mono">{dossier.folder}</span>
+        </Aviso>
+      )}
 
       <Painel>
         <Numeros itens={[
@@ -160,7 +199,7 @@ export default function PaginaMonitoramentoConfig() {
                     ) : (
                       <button className="hud-icone-botao" title="Conectar" aria-label={`Conectar ${t.username}`} disabled={ligando} onClick={() => handleConnectToken(t.id)}>{ligando ? <Loader2 size={15} className="animate-spin" /> : <Wifi size={15} />}</button>
                     )}
-                    <button className="hud-icone-botao" title="Remover" aria-label={`Remover ${t.username}`} onClick={() => handleRemoveToken(t.id)}><Trash2 size={15} /></button>
+                    <Confirmar titulo={`Tirar ${t.username} do radar?`} texto="Essa conta deixa de vigiar. O que ela já registrou continua salvo." acao="Remover" onConfirmar={() => handleRemoveToken(t.id)}><button className="hud-icone-botao" title="Remover" aria-label={`Remover ${t.username}`}><Trash2 size={15} /></button></Confirmar>
                   </li>
                 )
               })}
@@ -168,7 +207,7 @@ export default function PaginaMonitoramentoConfig() {
           )}
         </Painel>
 
-        <Painel icone={Users} titulo="Quem acompanhar" descricao="Os registros ficam salvos neste computador">
+        <Painel icone={Users} titulo="Quem acompanhar" descricao="Os registros ficam salvos neste computador — o botão de dossiê exporta o histórico da pessoa">
           <form className="hud-campo-linha" onSubmit={(e) => { e.preventDefault(); handleAddUser() }}>
             <Input placeholder="ID do usuário" aria-label="ID do usuário" value={newUserId} onChange={(e) => setNewUserId(e.target.value)} className="h-11 border-border bg-secondary/40 font-mono text-sm" />
             <Button type="submit" className="h-11" disabled={addingUser || !newUserId.trim()}>{addingUser ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />}Monitorar</Button>
@@ -182,7 +221,10 @@ export default function PaginaMonitoramentoConfig() {
                     <strong>{u.globalName || u.username}</strong>
                     {u.currentVoiceChannel ? <Local canal={u.currentVoiceChannel.channelName} servidor={u.currentVoiceChannel.guildName} icone={u.currentVoiceChannel.guildIcon} /> : <small className="font-mono">{u.userId}</small>}
                   </div>
-                  <button className="hud-icone-botao" title="Remover" aria-label={`Remover ${u.globalName || u.username}`} onClick={() => handleRemoveUser(u.id)}><Trash2 size={15} /></button>
+                  <button className="hud-icone-botao" title="Exportar dossiê" aria-label={`Exportar dossiê de ${u.globalName || u.username}`} disabled={exportingUser === u.userId} onClick={() => handleExportDossier(u)}>
+                    {exportingUser === u.userId ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={15} />}
+                  </button>
+                  <Confirmar titulo={`Parar de monitorar ${u.globalName || u.username}?`} texto="Nada novo sobre essa pessoa será registrado." acao="Remover" onConfirmar={() => handleRemoveUser(u.id)}><button className="hud-icone-botao" title="Remover" aria-label={`Remover ${u.globalName || u.username}`}><Trash2 size={15} /></button></Confirmar>
                 </li>
               ))}
             </ul>

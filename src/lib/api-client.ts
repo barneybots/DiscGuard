@@ -115,7 +115,7 @@ class ApiClient {
   clearAllData() { return this.post('/settings/clear-all') }
 
   getRpcStatus() { return this.get('/rpc/status') }
-  toggleRpc() { return this.post('/rpc/toggle') }
+  toggleRpc(ligar: boolean) { return this.post('/rpc/toggle', { ligar }) }
   restartRpc() { return this.post('/rpc/restart') }
   updateRpcConfig(config: unknown) { return this.patch('/rpc/config', config) }
   updateRpcPresence(data: { page?: string; details?: string; state?: string }) {
@@ -129,6 +129,7 @@ class ApiClient {
   getMonitoringAggregate() { return this.get('/tools/monitoring/aggregate') }
 
   getMonitoringStatus() { return this.get('/tools/monitoring/status') }
+  exportMonitoringDossier(userId: string, targetDir?: string) { return this.post(`/tools/monitoring/users/${userId}/dossier`, { targetDir }) }
 
   addMonitoringToken(token: string) { return this.post('/tools/monitoring/tokens', { token }) }
   removeMonitoringToken(id: string) { return this.delete(`/tools/monitoring/tokens/${id}`) }

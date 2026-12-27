@@ -14,6 +14,7 @@ const isDev = !app.isPackaged
 if (app.isPackaged && !process.env.NODE_ENV) {
   process.env.NODE_ENV = 'production'
 }
+const ENDERECO = isDev ? 'http://localhost:3000' : 'http://127.0.0.1:3777'
 const publicPath = path.join(app.getAppPath(), 'public')
 const appIcon = path.join(publicPath, 'icon.ico')
 const notifIcon = path.join(publicPath, 'icon.png')
@@ -76,13 +77,9 @@ async function createWindow() {
     })
   }
 
-  if (isDev) {
-    mainWindow.loadURL('http://localhost:3000')
-    mainWindow.webContents.openDevTools({ mode: 'detach' })
-  } else {
-    session.defaultSession.clearCache()
-    mainWindow.loadFile(path.join(publicPath, 'loading.html'))
-  }
+  if (isDev) mainWindow.webContents.openDevTools({ mode: 'detach' })
+  else session.defaultSession.clearCache()
+  mainWindow.loadFile(path.join(publicPath, 'loading.html')).catch(() => {})
 
   const allowedOrigins = ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://127.0.0.1:3777', 'http://localhost:3777']
   mainWindow.webContents.on('will-navigate', (e, url) => {
@@ -101,6 +98,18 @@ async function createWindow() {
     return { action: 'deny' }
   })
 
+  // Sem isto, uma falha de carregamento deixava a janela preta para sempre.
+  mainWindow.webContents.on('did-fail-load', (_e, codigo, descricao, url, principal) => {
+    const cancelado = codigo === -3
+    if (principal && !cancelado && url.startsWith('http')) mostrarFalha(descricao)
+  })
+  mainWindow.webContents.on('did-navigate', (_e, url) => {
+    if (vigia && url.startsWith(ENDERECO)) clearTimeout(vigia)
+  })
+  mainWindow.webContents.on('render-process-gone', (_e, detalhes) => {
+    if (detalhes.reason !== 'clean-exit') mostrarFalha(detalhes.reason)
+  })
+
   mainWindow.on('close', (e) => {
     if (!isQuitting && minimizeToTray) {
       e.preventDefault()
@@ -113,14 +122,38 @@ async function createWindow() {
   })
 }
 
+const TENTATIVAS = 5
+const ESPERA_TENTATIVA = 10_000
+let vigia: ReturnType<typeof setTimeout> | null = null
+
+/**
+ * Abre o painel e confere se ele respondeu. Quando a rede do Electron trava ao ligar,
+ * a página fica pendurada sem dar erro; aí tenta de novo e, no fim, mostra o aviso.
+ */
+function carregarPainel(tentativa = 1) {
+  if (vigia) clearTimeout(vigia)
+  mainWindow?.loadURL(ENDERECO).catch(() => {})
+  vigia = setTimeout(() => {
+    if (tentativa < TENTATIVAS) carregarPainel(tentativa + 1)
+    else mostrarFalha('O painel demorou demais para responder')
+  }, ESPERA_TENTATIVA)
+}
+
+function mostrarFalha(motivo: string) {
+  if (vigia) clearTimeout(vigia)
+  mainWindow?.loadFile(path.join(publicPath, 'falha.html'), { query: { motivo } }).catch(() => {})
+}
+
 /**
  * Inicia o servidor Express embutido (API + WebSocket)
  */
 async function startServer() {
   await new Promise(resolve => setTimeout(resolve, 100))
   const { createApiServer } = require('../server')
-  apiServer = createApiServer()
-  await apiServer.start()
+  const novo = createApiServer()
+  await novo.start()
+  apiServer = novo
+  subscribeToServerEvents()
 }
 
 /**
@@ -128,19 +161,28 @@ async function startServer() {
  */
 async function waitForServerAndLoad() {
   const url = 'http://127.0.0.1:3777/health'
-  const maxAttempts = 50
+  const maxAttempts = 20
   for (let i = 0; i < maxAttempts; i++) {
     try {
       const { net } = await import('electron')
-      const response = await net.fetch(url)
-      if (response.ok) {
-        mainWindow?.loadURL('http://127.0.0.1:3777')
-        return
-      }
+      const response = await net.fetch(url, { signal: AbortSignal.timeout(2000) })
+      if (response.ok) break
     } catch {}
     await new Promise((r) => setTimeout(r, 100))
   }
-  mainWindow?.loadURL('http://127.0.0.1:3777')
+  carregarPainel()
+}
+
+/** Liga o servidor, se ainda não estiver ligado, e abre o painel. */
+async function abrirPainel() {
+  try {
+    if (!apiServer) await startServer()
+  } catch (e) {
+    mostrarFalha(e instanceof Error ? e.message : String(e))
+    return
+  }
+  if (isDev) carregarPainel()
+  else await waitForServerAndLoad()
 }
 
 ipcMain.handle('window:minimize', () => mainWindow?.minimize())
@@ -158,6 +200,7 @@ ipcMain.handle('window:close', () => {
     app.quit()
   }
 })
+ipcMain.handle('window:tentarDeNovo', abrirPainel)
 ipcMain.handle('window:isMaximized', () => mainWindow?.isMaximized())
 
 ipcMain.handle('app:getVersion', () => app.getVersion())
@@ -337,12 +380,8 @@ app.whenReady().then(async () => {
     setTimeout(resolve, 300)
   })
 
-  await startServer()
-  subscribeToServerEvents()
+  await abrirPainel()
   syncMinimizeToTray()
-  if (!isDev) {
-    await waitForServerAndLoad()
-  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

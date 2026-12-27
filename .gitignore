@@ -53,3 +53,6 @@ scripts/update-release-notes.mjs
 packages_examples/*
 # meu parceiro de codigo
 .claude/*
+
+# Instaladores gerados
+release/

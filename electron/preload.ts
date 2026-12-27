@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     maximize: () => ipcRenderer.invoke('window:maximize'),
     close: () => ipcRenderer.invoke('window:close'),
     isMaximized: () => ipcRenderer.invoke('window:isMaximized'),
+    tentarDeNovo: () => ipcRenderer.invoke('window:tentarDeNovo'),
   },
   app: {
     getVersion: () => ipcRenderer.invoke('app:getVersion'),

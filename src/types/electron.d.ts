@@ -10,6 +10,7 @@ export interface ElectronAPI {
     maximize: () => void
     close: () => void
     isMaximized: () => Promise<boolean>
+    tentarDeNovo: () => void
   }
   app: {
     getVersion: () => Promise<string>

@@ -1,6 +1,9 @@
 import { useCallback, useState, type ComponentType, type DragEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Ban, Check, FileArchive, Loader2, Play, RotateCcw, Upload, X } from 'lucide-react'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import { useTokens } from '@/hooks/use-tokens'
 import { nomeConta, useHud } from '@/lib/hud-store'
 import { cn } from '@/lib/utils'
+import { Contador } from './contador'
 import { Disco } from './disco'
 
 /**
@@ -66,7 +70,30 @@ export function Ferramenta({ icone: I, descricao, partida, children, depois }: {
   )
 }
 
-export function Partida({ rotulo, rotuloCarregando, icone: I = Play, onIniciar, desativado, carregando, perigo, semConta, aviso, erro, delay, children }: {
+export interface Pergunta { titulo: string; texto: ReactNode; acao: string }
+
+/** Pergunta antes de fazer algo que não volta. O botão passado em children abre a pergunta. */
+export function Confirmar({ titulo, texto, acao, onConfirmar, children }: Pergunta & { onConfirmar: () => void; children: ReactNode }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{titulo}</AlertDialogTitle>
+          <AlertDialogDescription>{texto}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirmar} className="bg-destructive text-white hover:bg-destructive/90">{acao}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+export function Partida({ confirmar, rotulo, rotuloCarregando, icone: I = Play, onIniciar, desativado, carregando, perigo, semConta, aviso, erro, delay, children }: {
+  /** Pergunta antes de iniciar. */
+  confirmar?: Pergunta | false
   rotulo: string
   rotuloCarregando?: string
   icone?: Icone
@@ -82,6 +109,12 @@ export function Partida({ rotulo, rotuloCarregando, icone: I = Play, onIniciar, 
   children?: ReactNode
 }) {
   const { activeToken } = useTokens()
+  const botao = (
+    <Button onClick={confirmar ? undefined : onIniciar} disabled={desativado || carregando || (!semConta && !activeToken)} variant={perigo ? 'destructive' : 'default'} className="hud-partida-botao">
+      {carregando ? <Loader2 size={18} className="animate-spin" /> : <I size={18} />}
+      {carregando ? rotuloCarregando ?? 'Iniciando...' : rotulo}
+    </Button>
+  )
   return (
     <aside className={cn(PAINEL, 'hud-partida')}>
       {semConta ? null : activeToken ? (
@@ -103,10 +136,9 @@ export function Partida({ rotulo, rotuloCarregando, icone: I = Play, onIniciar, 
       {children}
       {aviso && <Aviso tom={perigo ? 'erro' : 'aviso'}>{aviso}</Aviso>}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
-      <Button onClick={onIniciar} disabled={desativado || carregando || (!semConta && !activeToken)} variant={perigo ? 'destructive' : 'default'} className="hud-partida-botao">
-        {carregando ? <Loader2 size={18} className="animate-spin" /> : <I size={18} />}
-        {carregando ? rotuloCarregando ?? 'Iniciando...' : rotulo}
-      </Button>
+      {confirmar ? (
+        <Confirmar {...confirmar} texto={<>{confirmar.texto}{activeToken && !semConta && <> Conta usada: <strong>{nomeConta(activeToken)}</strong>.</>}</>} onConfirmar={onIniciar}>{botao}</Confirmar>
+      ) : botao}
     </aside>
   )
 }
@@ -251,7 +283,7 @@ export function Numeros({ itens, className }: { itens: Array<Numero | false | nu
       {itens.filter((n): n is Numero => !!n).map((n) => (
         <div key={n.rotulo} data-tom={n.tom}>
           <dt>{n.rotulo}</dt>
-          <dd>{typeof n.valor === 'number' ? n.valor.toLocaleString('pt-BR') : n.valor}{n.sufixo && <small>{n.sufixo}</small>}</dd>
+          <dd>{typeof n.valor === 'number' ? <Contador valor={n.valor} duracao={450} /> : n.valor}{n.sufixo && <small>{n.sufixo}</small>}</dd>
         </div>
       ))}
     </dl>

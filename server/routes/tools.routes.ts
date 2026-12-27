@@ -6,6 +6,9 @@ import { Router } from 'express'
 import { taskManager } from '../services/task-manager.service'
 import { stopCallTask } from '../features/call-utils/call-utils.service'
 import { stopPrefixTask } from '../features/prefix-commands/prefix-commands.service'
+import { stopCarrapatoTask } from '../features/carrapato/carrapato.service'
+import { stopImaTask } from '../features/ima/ima.service'
+import { stopAssombracaoTask } from '../features/assombracao/assombracao.service'
 import featureRoutes from '../features/registry'
 
 const router = Router()
@@ -42,6 +45,18 @@ router.post('/tasks/:id/cancel', async (req, res) => {
 
   if (task?.tool === 'prefix-commands') {
     await stopPrefixTask(taskId)
+  }
+
+  if (task?.tool === 'carrapato') {
+    await stopCarrapatoTask(taskId)
+  }
+
+  if (task?.tool === 'ima') {
+    stopImaTask(taskId)
+  }
+
+  if (task?.tool === 'assombracao') {
+    await stopAssombracaoTask(taskId)
   }
 
   taskManager.cancelTask(taskId)

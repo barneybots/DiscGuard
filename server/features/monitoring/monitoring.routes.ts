@@ -5,6 +5,7 @@ import { validate } from '../../middleware'
 import { asyncHandler } from '../_shared'
 import { monitoringService } from './monitoring.service'
 import { monitoringStorage } from '../../services/monitoring-storage.service'
+import { gerarDossie } from './monitoring.dossier'
 
 const router = Router()
 
@@ -167,6 +168,13 @@ router.get('/monitoring/users/:userId/calls/daily', asyncHandler(async (req, res
 router.get('/monitoring/users/:userId/interactions', asyncHandler(async (req, res) => {
   const interactions = monitoringService.getInteractions(req.params.userId)
   res.json({ success: true, data: interactions, timestamp: new Date().toISOString() })
+}))
+
+router.post('/monitoring/users/:userId/dossier', validate(z.object({
+  targetDir: z.string().max(1024).optional(),
+})), asyncHandler(async (req, res) => {
+  const result = await gerarDossie(req.params.userId, { targetDir: req.body?.targetDir })
+  res.status(201).json({ success: true, data: result, timestamp: new Date().toISOString() })
 }))
 
 router.get('/monitoring/aggregate', asyncHandler(async (_req, res) => {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { LayoutDashboard, Trash2, UserMinus, LogOut as LogOutIcon, PhoneOff, MoveRight, Timer, MicOff, VolumeX, Users, Anchor, Shield, Copy, Image, Gamepad2, Settings, Terminal, BarChart3, Archive, Package, User, MessageSquare, UserCog, Server, PhoneCall, Database, Wrench, ListTodo, Eye, Radio, Crosshair, BellRing, PieChart } from "lucide-react"
+import { LayoutDashboard, Trash2, UserMinus, LogOut as LogOutIcon, PhoneOff, MoveRight, Timer, MicOff, VolumeX, Users, Anchor, Shield, Copy, Image, Gamepad2, Settings, Terminal, BarChart3, Archive, Package, MessageSquare, UserCog, Server, PhoneCall, Database, Wrench, ListTodo, Eye, Radio, Crosshair, BellRing, PieChart, Bug, Magnet, Ghost } from "lucide-react"
 
 export interface ItemMenu {
   titulo: string
@@ -17,18 +17,17 @@ export interface SecaoMenu {
 
 export const secoesMenu: SecaoMenu[] = [
   {
-    titulo: "Geral",
+    titulo: "Início",
     icone: <LayoutDashboard size={16} />,
     defaultOpen: true,
     alwaysOpen: true,
     itens: [
-      { titulo: "Visão Geral", icone: <LayoutDashboard size={16} />, href: "/" },
-      { titulo: "Perfil", icone: <User size={16} />, href: "/perfil" },
+      { titulo: "Início", icone: <LayoutDashboard size={16} />, href: "/" },
       { titulo: "Analytics", icone: <BarChart3 size={16} />, href: "/analytics" },
     ],
   },
   {
-    titulo: "Mensagens",
+    titulo: "Conversas",
     icone: <MessageSquare size={16} />,
     itens: [
       { titulo: "Limpar DM", icone: <Trash2 size={16} />, href: "/limpar-dm" },
@@ -37,10 +36,11 @@ export const secoesMenu: SecaoMenu[] = [
       { titulo: "Limpar Package", icone: <Package size={16} />, href: "/limpar-package" },
       { titulo: "Abrir DMs", icone: <MessageSquare size={16} />, href: "/abrir-dms" },
       { titulo: "Fechar DMs", icone: <PhoneOff size={16} />, href: "/fechar-dms" },
+      { titulo: "Assombração", icone: <Ghost size={16} />, href: "/assombracao" },
     ],
   },
   {
-    titulo: "Conta",
+    titulo: "Vínculos",
     icone: <UserCog size={16} />,
     itens: [
       { titulo: "Remover Amigos", icone: <UserMinus size={16} />, href: "/remover-amigos" },
@@ -48,7 +48,7 @@ export const secoesMenu: SecaoMenu[] = [
     ],
   },
   {
-    titulo: "Servidores",
+    titulo: "Comunidades",
     icone: <Server size={16} />,
     itens: [
       { titulo: "Clonar Servidor", icone: <Copy size={16} />, href: "/clonar-servidor" },
@@ -56,7 +56,7 @@ export const secoesMenu: SecaoMenu[] = [
     ],
   },
   {
-    titulo: "Call",
+    titulo: "Voz",
     icone: <PhoneCall size={16} />,
     itens: [
       { titulo: "Desconectar Call", icone: <PhoneOff size={16} />, href: "/desconectar-call" },
@@ -69,10 +69,12 @@ export const secoesMenu: SecaoMenu[] = [
       { titulo: "Coleira", icone: <Anchor size={16} />, href: "/coleira" },
       { titulo: "Proteger User", icone: <Shield size={16} />, href: "/proteger-user" },
       { titulo: "Tormentar", icone: <Crosshair size={16} />, href: "/tormentar" },
+      { titulo: "Carrapato", icone: <Bug size={16} />, href: "/carrapato" },
+      { titulo: "Ímã", icone: <Magnet size={16} />, href: "/ima" },
     ],
   },
   {
-    titulo: "Dados",
+    titulo: "Arquivo",
     icone: <Database size={16} />,
     itens: [
       { titulo: "Análise de Package", icone: <PieChart size={16} />, href: "/analise-package" },
@@ -80,16 +82,16 @@ export const secoesMenu: SecaoMenu[] = [
     ],
   },
   {
-    titulo: "Monitoramento",
+    titulo: "Radar",
     icone: <Eye size={16} />,
     itens: [
-      { titulo: "Dashboard", icone: <Radio size={16} />, href: "/monitoramento" },
+      { titulo: "Visão do radar", icone: <Radio size={16} />, href: "/monitoramento" },
       { titulo: "Alertas", icone: <BellRing size={16} />, href: "/alertas" },
       { titulo: "Configuração", icone: <Settings size={16} />, href: "/monitoramento/config" },
     ],
   },
   {
-    titulo: "Sistema",
+    titulo: "Ajustes",
     icone: <Wrench size={16} />,
     alwaysOpen: true,
     itens: [

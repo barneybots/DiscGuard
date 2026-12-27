@@ -7,7 +7,7 @@ import { loggerMiddleware, errorMiddleware, notFoundMiddleware } from '../middle
 import { storage } from '../services/storage.service'
 import { stats } from '../services/stats.service'
 import { refreshAllAvatars } from '../services/avatar-cache.service'
-import { initRPC, updatePresence } from '../services/rpc.service'
+import { initRPC } from '../services/rpc.service'
 import { monitoringService } from '../features/monitoring/monitoring.service'
 import { initKeywordAlerts, keywordAlertsEmitter } from '../features/keyword-alerts'
 import { wsManager } from './websocket'
@@ -79,9 +79,7 @@ export function createApiServer() {
     logger.warn('Server', `Erro ao atualizar avatares no startup: ${err}`)
   })
 
-  initRPC().then(async (ok) => {
-    if (ok) await updatePresence()
-  }).catch(() => {})
+  initRPC().catch(() => {})
 
   monitoringService.init().then(() => {
     monitoringService.on('voice:event', (event) => {

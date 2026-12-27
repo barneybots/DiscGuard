@@ -1,3 +1,4 @@
+import { Emblema } from "@/components/hud/emblema"
 import { useState, useEffect } from "react"
 import { Loader2, X, CalendarClock, Server } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -67,7 +68,7 @@ export function TargetProfileCard({ userId, fallbackName, fallbackAvatar, onRemo
           {profile && profile.badges.length > 0 && (
             <div className="flex shrink-0 items-center gap-0.5">
               {profile.badges.slice(0, 6).map((b) => (
-                <img key={b.name} src={b.url} alt={b.tooltip} title={b.tooltip} className="h-3.5 w-3.5" />
+                <Emblema key={b.name} url={b.url} nome={b.tooltip} className="h-3.5 w-3.5" />
               ))}
             </div>
           )}

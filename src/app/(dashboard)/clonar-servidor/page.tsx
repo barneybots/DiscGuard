@@ -147,7 +147,7 @@ export default function PaginaClonarServidor() {
       <Ferramenta
         icone={Copy}
         descricao="Copia cargos, canais, emojis e figurinhas de um servidor para outro"
-        partida={<Partida perigo rotulo="Clonar servidor" icone={Copy} onIniciar={handleStart} carregando={starting} desativado={!sourceGuildId.trim() || !targetGuildId.trim()} erro={error} aviso={<>O destino perde os canais, cargos, emojis e figurinhas que tem hoje. <strong>Confira o ID.</strong></>} />}
+        partida={<Partida confirmar={{ titulo: "Substituir o servidor de destino?", texto: <>O servidor de ID <strong>{targetGuildId.trim()}</strong> perde os canais, cargos, emojis e figurinhas que tem hoje. Não dá para desfazer.</>, acao: "Substituir" }} perigo rotulo="Clonar servidor" icone={Copy} onIniciar={handleStart} carregando={starting} desativado={!sourceGuildId.trim() || !targetGuildId.trim()} erro={error} aviso={<>O destino perde os canais, cargos, emojis e figurinhas que tem hoje. <strong>Confira o ID.</strong></>} />}
       >
         <CampoId rotulo="Copiar de" valor={sourceGuildId} onChange={setSourceGuildId} placeholder="ID do servidor de origem" desativado={!activeToken}>
           <GuildPicker onSelect={setSourceGuildId} disabled={!activeToken} />

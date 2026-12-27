@@ -120,7 +120,7 @@ export default function PaginaRemoverAmigos() {
       <Ferramenta
         icone={UserMinus}
         descricao="Remove todos os amigos da sua conta"
-        partida={<Partida perigo rotulo="Remover todos os amigos" icone={UserMinus} onIniciar={handleStart} carregando={starting} delay={configDelay} erro={error} />}
+        partida={<Partida confirmar={{ titulo: "Remover todos os amigos?", texto: "A lista inteira de amigos será removida. Não dá para desfazer.", acao: "Remover todos" }} perigo rotulo="Remover todos os amigos" icone={UserMinus} onIniciar={handleStart} carregando={starting} delay={configDelay} erro={error} />}
       >
         <Aviso tom="erro"><strong>Não tem volta.</strong> Todos os seus amigos serão removidos. Para ter alguém de novo, será preciso mandar outro pedido de amizade.</Aviso>
       </Ferramenta>

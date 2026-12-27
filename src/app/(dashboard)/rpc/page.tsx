@@ -14,6 +14,13 @@ function resolverPlaceholders(texto: string): string {
   return texto.replace(/\{\{versao\}\}/gi, APP_VERSION)
 }
 
+const ERROS = {
+  fechado: "Abra o Discord do computador e tente de novo.",
+  "id-invalido": "O Discord não reconhece esse ID. Confira o número ou deixe vazio para usar o do DiscGuard.",
+  "sem-conta": "Entre na sua conta no Discord do computador e tente de novo.",
+  "sem-resposta": "O Discord do computador não respondeu. Tente de novo.",
+}
+
 interface RpcConfig {
   applicationId: string
   detalhes: string
@@ -27,6 +34,8 @@ interface RpcConfig {
 interface RpcStatus {
   active: boolean
   startedAt: string | null
+  conectando?: boolean
+  erro?: keyof typeof ERROS | null
   config: RpcConfig
 }
 
@@ -101,6 +110,20 @@ export default function PaginaRPC() {
     return () => clearInterval(elapsedRef.current)
   }, [status?.startedAt])
 
+  const isActive = status?.active ?? false
+
+  useEffect(() => {
+    if (!status?.conectando) return
+    const id = setInterval(async () => {
+      try {
+        const novo = (await api.getRpcStatus()).data as RpcStatus
+        // Só o estado: não mexe no que a pessoa está digitando.
+        setStatus((s) => s && { ...s, active: novo.active, startedAt: novo.startedAt, conectando: novo.conectando, erro: novo.erro })
+      } catch {}
+    }, 2000)
+    return () => clearInterval(id)
+  }, [status?.conectando])
+
   const buscarAppInfo = async (id?: string) => {
     const appId = id || config.applicationId
     if (!appId || !/^\d{17,20}$/.test(appId)) return
@@ -120,18 +143,25 @@ export default function PaginaRPC() {
   const handleToggle = async () => {
     setToggling(true)
     try {
-      await api.toggleRpc()
+      // Ao ligar, vale o que está na tela, mesmo sem ter clicado em Salvar.
+      const ligar = !isActive && !status?.conectando
+      if (ligar) await gravar()
+      await api.toggleRpc(ligar)
       await fetchStatus()
     } catch {} finally {
       setToggling(false)
     }
   }
 
+  const gravar = () => {
+    const { desativado: _, ...configToSave } = config
+    return api.updateRpcConfig(configToSave)
+  }
+
   const handleSave = async () => {
     setSalvando(true)
     try {
-      const { desativado, ...configToSave } = config
-      await api.updateRpcConfig(configToSave)
+      await gravar()
       await fetchStatus()
     } catch {} finally {
       setSalvando(false)
@@ -164,7 +194,8 @@ export default function PaginaRPC() {
     }))
   }
 
-  const isActive = status?.active ?? false
+  const erro = !config.desativado && status?.erro ? ERROS[status.erro] : null
+  const nomeApp = !config.applicationId.trim() ? "DiscGuard" : appInfo && appInfo.name !== "Unknown" ? appInfo.name : config.nome || "DiscGuard"
   const previewImage = config.imagemUrl || appInfo?.icon || DEFAULT_IMAGE
   const previewDetalhes = resolverPlaceholders(config.detalhes)
   const previewEstado = resolverPlaceholders(config.estado)
@@ -176,19 +207,19 @@ export default function PaginaRPC() {
 
   return (
     <div className="hud-tela">
-      <Painel icone={Gamepad2} titulo={isActive ? "Aparecendo no seu perfil" : "Desligado"}
-        descricao={isActive && status?.startedAt ? `Desde ${hora(status.startedAt)}` : "Mostra um status personalizado no seu perfil do Discord"}
+      <Painel icone={Gamepad2} titulo={isActive ? "Aparecendo no seu perfil" : status?.conectando ? "Conectando" : erro ? "Não conectou" : "Desligado"}
+        descricao={isActive && status?.startedAt ? `Desde ${hora(status.startedAt)}` : status?.conectando ? "O Discord limita conexões seguidas. Pode levar até um minuto." : erro || "Mostra um status personalizado no seu perfil do Discord"}
         acoes={<>
           <button type="button" className="hud-icone-botao" onClick={handleRestart} disabled={toggling || config.desativado} title="Reiniciar" aria-label="Reiniciar"><RefreshCw size={16} className={toggling ? "animate-spin" : ""} /></button>
-          <Switch checked={isActive} onCheckedChange={handleToggle} disabled={toggling} aria-label="Mostrar no perfil" />
+          <Switch checked={isActive || !!status?.conectando} onCheckedChange={handleToggle} disabled={toggling} aria-label="Mostrar no perfil" />
         </>} />
 
       <div className="hud-lado" data-inverso>
         <Painel>
           <div className="grid gap-5">
-            <Campo rotulo="ID da aplicação" dica={<>O nome e o ícone vêm dela. Crie a sua no <button type="button" className="underline" onClick={() => window.electronAPI?.shell?.openPath("https://discord.com/developers/applications")}>portal do Discord</button>.</>}>
+            <Campo rotulo="ID da aplicação" dica={<>O nome e o ícone vêm dela. Para usar a sua, crie no <button type="button" className="underline" onClick={() => window.electronAPI?.shell?.openPath("https://discord.com/developers/applications")}>portal do Discord</button>.</>}>
               <form className="hud-campo-linha" onSubmit={(e) => { e.preventDefault(); buscarAppInfo() }}>
-                <Input placeholder="1234567890123456789" aria-label="ID da aplicação" value={config.applicationId} onChange={(e) => setConfig((c) => ({ ...c, applicationId: e.target.value }))} className="h-11 border-border bg-secondary/40 font-mono text-sm" />
+                <Input placeholder="Vazio usa a do DiscGuard" aria-label="ID da aplicação" value={config.applicationId} onChange={(e) => setConfig((c) => ({ ...c, applicationId: e.target.value }))} className="h-11 border-border bg-secondary/40 font-mono text-sm" />
                 <Button type="submit" variant="outline" className="h-11" disabled={buscandoApp || !config.applicationId}>{buscandoApp ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}Buscar</Button>
               </form>
             </Campo>
@@ -225,7 +256,7 @@ export default function PaginaRPC() {
             <div>
               <img key={imagem} src={imagem} alt="" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
               <p>
-                <strong>{appInfo?.name || config.nome || "DiscGuard"}</strong>
+                <strong>{nomeApp}</strong>
                 {previewDetalhes && <span>{previewDetalhes}</span>}
                 {previewEstado && <span>{previewEstado}</span>}
                 <span>{elapsed} decorrido</span>

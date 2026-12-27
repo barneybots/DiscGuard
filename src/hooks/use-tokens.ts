@@ -8,7 +8,7 @@ let _tokens: TokenInfo[] = []
 let _activeTokenId: string | null = null
 let _loading = true
 let _connecting = false
-let _autoConnectLock = false
+let _erro = ''
 let _fetchLock = false
 let _switching = false
 let _lastSwitchTime = 0
@@ -64,30 +64,19 @@ async function _fetchTokens() {
     const res = await api.getTokens()
     const data = (res.data || []) as TokenInfo[]
     _tokens = data
-    if (!_activeTokenId && data.length > 0) {
-      _activeTokenId = data[0].id
-    }
+    _erro = ''
+    if (_activeTokenId && !data.some((t) => t.id === _activeTokenId)) _activeTokenId = null
 
     if (data.length > 0) {
       const active = await api.getActiveToken().catch(() => null)
       const activeData = active?.data as { connected: boolean; tokenId?: string } | undefined
-      if (activeData?.connected && activeData.tokenId) {
-        if (!_switching) {
-          _activeTokenId = activeData.tokenId
-        }
-      } else if (!_initialFetchDone && !_autoConnectLock) {
-        _autoConnectLock = true
-        const tokenToConnect = data[0].id
-        try {
-          await api.connectToken(tokenToConnect)
-          _activeTokenId = tokenToConnect
-        } catch {
-        } finally {
-          _autoConnectLock = false
-        }
+      // Nenhuma conta conecta sozinha: quem escolhe é a pessoa, na tela de entrada.
+      if (activeData?.connected && activeData.tokenId && !_switching) {
+        _activeTokenId = activeData.tokenId
       }
     }
-  } catch {
+  } catch (e) {
+    _erro = e instanceof Error ? e.message : 'Não deu para carregar as contas'
   } finally {
     _loading = false
     _fetchLock = false
@@ -158,17 +147,33 @@ export function useTokens() {
     }
   }, [])
 
+  /** Entrada do app: conecta na conta escolhida. Com semConectar, só abre o painel com ela. */
+  const entrar = useCallback(async (id: string, semConectar = false) => {
+    if (!semConectar) {
+      _switching = true
+      try {
+        await api.connectToken(id)
+      } finally {
+        _switching = false
+      }
+    }
+    _activeTokenId = id
+    await _fetchTokens()
+  }, [])
+
   const activeToken = _tokens.find((t) => t.id === _activeTokenId) || null
 
   return {
     tokens: _tokens,
     loading: _loading,
+    erro: _erro,
     connecting: _connecting,
     activeToken,
     activeTokenId: _activeTokenId,
     switchCooldownRemaining: _cooldownRemaining,
     setActiveTokenId: (id: string | null) => { _activeTokenId = id; notify() },
     switchAccount,
+    entrar,
     addToken,
     removeToken,
     checkToken,
